@@ -12,6 +12,7 @@
     "test:website-validation": "npx tsx scripts/test-website-validation.ts",
     "test:image-guard": "npx tsx scripts/test-image-guard.ts",
     "test:quotation-reference": "npx tsx scripts/test-quotation-reference.ts",
+    "test:invoice-client-suggestions": "npx tsx scripts/test-invoice-client-suggestions.ts",
     "test:amount-in-words": "npx tsx scripts/test-amount-in-words.ts",
     "test:quotation-totals": "npx tsx scripts/test-quotation-totals.ts",
     "test:quotation-pagination": "npx tsx scripts/test-quotation-pagination.ts",

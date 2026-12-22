@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { getInvoice, getInvoiceConfig, gstModeForClient, listCustomUnits, saveCustomUnit } from "@/lib/invoice-management";
+import { getInvoice, getInvoiceConfig, gstModeForClient, listCustomUnits, listInvoiceClients, saveCustomUnit } from "@/lib/invoice-management";
 import { resolveInvoiceTemplateById } from "@/lib/invoice-templates";
 import { InvoiceEditor } from "@/components/invoice/editor/InvoiceEditor";
 import { formatInvoiceNumber } from "@/lib/invoice-numbering";
@@ -32,7 +32,7 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
   if (invoice.status === "CANCELLED") redirect(`/admin/invoices/${id}`);
 
   const { settings, business } = await getInvoiceConfig();
-  const units = mergeUnits(await listCustomUnits());
+  const [units, clients] = await Promise.all([listCustomUnits().then(mergeUnits), listInvoiceClients()]);
   const template = await resolveInvoiceTemplateById(id);
 
   return (
@@ -49,6 +49,7 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
         business={business}
         template={template}
         units={units}
+        clients={clients}
         onCreateUnit={createUnitAction}
         save={saveInvoiceAction}
         checkNumber={checkInvoiceNumberAction}

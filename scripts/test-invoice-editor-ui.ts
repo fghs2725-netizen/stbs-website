@@ -183,6 +183,18 @@ async function main() {
       await page.waitForFunction(() => !document.body.innerText.includes("Before this can be issued"));
     });
 
+    await check("typing part of a past client's name offers it, and picking it fills the client", async () => {
+      await fill(page, "section:nth-of-type(1) input", "jain");
+      await page.waitForSelector('[role="listbox"] [role="option"]');
+      assert.equal(await text(page, '[role="listbox"] [role="option"] b'), "Jain Electroplast Pvt Ltd");
+      await page.evaluate(() => (document.querySelector('[role="listbox"] [role="option"]') as HTMLElement).dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+      await page.waitForFunction(() => !document.querySelector('[role="listbox"]'));
+      const values = await page.$$eval("section:nth-of-type(1) input", (els) => els.map((e) => (e as HTMLInputElement).value));
+      assert.ok(values.includes("Jain Electroplast Pvt Ltd") && values.includes("Sonipat") && values.includes("07AABCJ1234K1Z5"), "the whole client block should be filled");
+      await fill(page, "section:nth-of-type(1) input", "Sample Industrial Works Pvt. Ltd.");
+      await page.waitForFunction(() => !document.querySelector('[role="listbox"]'));
+    });
+
     await check("saving hands back exactly what was typed", async () => {
       await page.evaluate(() => {
         const button = Array.from(document.querySelectorAll("button")).find((b) => b.innerText.includes("Save invoice"));
