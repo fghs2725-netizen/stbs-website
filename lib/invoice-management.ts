@@ -30,6 +30,7 @@ import type { InvoiceBusiness } from "@/components/invoice/InvoiceDocument";
 import { resolveInvoiceTemplate, storableTemplateId } from "@/lib/invoice-templates";
 import { BUILT_IN_UNITS } from "@/lib/units";
 import { usableAssetUrl } from "@/lib/asset-reachable";
+import { mergeClientSuggestions, type ClientSuggestion } from "@/components/invoice/client-suggestions";
 
 /**
  * Each round trip to the hosted database takes about a second, and these transactions make several,
@@ -936,3 +937,31 @@ export async function invoiceEditLog(invoiceId: string) {
 export const gstModeForClient = (state: string, gstin?: string) => inferGstMode(SELLER_STATE, state, gstin);
 
 export { canIssue, whatIsMissing };
+
+/**
+ * Every earlier client, for the invoice editor's company-name suggestions: past invoices first
+ * (newest, so the latest address and GSTIN win), then saved clients, then quotations. Deleted
+ * invoices, quotations and clients are left out.
+ */
+export async function listInvoiceClients(): Promise<ClientSuggestion[]> {
+  await requireAdmin();
+  const party = { clientCompanyName: true, clientContactPerson: true, clientAddressLine1: true, clientAddressLine2: true, clientCity: true, clientState: true, clientPinCode: true, clientPhone: true, clientEmail: true, clientGstin: true } as const;
+  const [invoices, clients, quotations] = await Promise.all([
+    prisma.invoice.findMany({ where: { deletedAt: null }, orderBy: { updatedAt: "desc" }, select: party, take: 2000 }),
+    prisma.client.findMany({ where: { deletedAt: null }, orderBy: { updatedAt: "desc" }, take: 2000 }),
+    prisma.quotation.findMany({ where: { deletedAt: null }, orderBy: { updatedAt: "desc" }, select: party, take: 2000 }),
+  ]);
+  const fromRow = (r: { [K in keyof typeof party]: string | null }) => ({
+    companyName: r.clientCompanyName ?? "", contactPerson: r.clientContactPerson ?? "", addressLine1: r.clientAddressLine1 ?? "",
+    addressLine2: r.clientAddressLine2 ?? "", city: r.clientCity ?? "", state: r.clientState ?? "", pinCode: r.clientPinCode ?? "",
+    phone: r.clientPhone ?? "", email: r.clientEmail ?? "", gstin: r.clientGstin ?? "",
+  });
+  return mergeClientSuggestions(
+    invoices.map(fromRow),
+    clients.map((c) => ({
+      companyName: c.companyName, contactPerson: c.contactPerson ?? "", addressLine1: c.addressLine1 ?? "", addressLine2: c.addressLine2 ?? "",
+      city: c.city ?? "", state: c.state ?? "", pinCode: c.pinCode ?? "", phone: c.phone ?? "", email: c.email ?? "", gstin: c.gstNumber ?? "",
+    })),
+    quotations.map(fromRow),
+  );
+}

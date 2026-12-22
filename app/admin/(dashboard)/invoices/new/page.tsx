@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { getInvoiceConfig, gstModeForClient, listCustomUnits, saveCustomUnit } from "@/lib/invoice-management";
+import { getInvoiceConfig, gstModeForClient, listCustomUnits, listInvoiceClients, saveCustomUnit } from "@/lib/invoice-management";
 import { resolveInvoiceTemplate } from "@/lib/invoice-templates";
 import { buildDraft } from "@/components/invoice/invoice-model";
 import { NewInvoiceFlow } from "@/components/invoice/presets/NewInvoiceFlow";
@@ -27,7 +27,7 @@ export default async function NewInvoicePage() {
   if (!session?.user) redirect("/admin/login");
 
   const { settings, business } = await getInvoiceConfig();
-  const [units, presets] = await Promise.all([listCustomUnits().then(mergeUnits), listPresets()]);
+  const [units, presets, clients] = await Promise.all([listCustomUnits().then(mergeUnits), listPresets(), listInvoiceClients()]);
   const draft = buildDraft(settings, new Date().toISOString().slice(0, 10));
   // A brand-new draft has no id to resolve a template by, but it does carry the same
   // templateId/status shape resolveInvoiceTemplate expects.
@@ -44,7 +44,7 @@ export default async function NewInvoicePage() {
       <NewInvoiceFlow
         presets={presets}
         initial={draft} settings={settings} business={business} template={template}
-        units={units} onCreateUnit={createUnitAction}
+        units={units} onCreateUnit={createUnitAction} clients={clients}
         save={saveInvoiceAction} gstModeFor={gstModeAction}
         checkNumber={checkInvoiceNumberAction}
       />

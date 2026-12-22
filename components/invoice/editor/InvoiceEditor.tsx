@@ -23,6 +23,8 @@ import { InvoicePdfActions } from "../share/InvoicePdfActions";
 import { shareSubjectFromInvoice } from "../share/invoice-share";
 import { SegmentsPanel } from "../segments/SegmentsPanel";
 import { UnitPicker } from "@/components/shared/UnitPicker";
+import { ClientNameField } from "./ClientNameField";
+import type { ClientSuggestion } from "../client-suggestions";
 import { Button } from "@/components/ui/button";
 import "@/components/shared/unit-picker.css";
 import "../segments/segments.css";
@@ -52,6 +54,8 @@ type Props = {
    * automatic number is. Left out (the harness), the number field is not shown.
    */
   checkNumber?: (n: number | null, forId?: string) => Promise<{ status: "free" | "taken" | "invalid"; next: number; message: string }>;
+  /** Earlier clients, offered while the company name is typed. Picking one fills the client block. */
+  clients?: ClientSuggestion[];
 };
 
 const newRow = (): InvoiceItem => ({
@@ -61,7 +65,7 @@ const newRow = (): InvoiceItem => ({
 
 const num = (v: string) => (v.trim() === "" ? 0 : Number(v));
 
-export function InvoiceEditor({ initial, settings, save, gstModeFor, business, template, units, onCreateUnit, onSaved, checkNumber }: Props) {
+export function InvoiceEditor({ initial, settings, save, gstModeFor, business, template, units, onCreateUnit, onSaved, checkNumber, clients = [] }: Props) {
   const [inv, setInv] = useState<InvoiceState>(initial);
   // The number field: what the server says about the number typed, and the next automatic one.
   const [numberCheck, setNumberCheck] = useState<{ status: "free" | "taken" | "invalid"; next: number; message: string } | null>(null);
@@ -108,6 +112,15 @@ export function InvoiceEditor({ initial, settings, save, gstModeFor, business, t
     if (!effective.gstModeAuto) return;
     void gstModeFor(value, inv.client.gstin).then((mode) => {
       if (mode) setInv((s) => (s.client.state === value ? { ...s, gstMode: mode } : s));
+    });
+  };
+
+  /** Fills the whole client block from a past client, then offers the GST split their state implies. */
+  const pickClient = ({ key: _key, ...party }: ClientSuggestion) => {
+    setInv((s) => ({ ...s, client: { ...s.client, ...party } }));
+    if (!effective.gstModeAuto || !(party.state || party.gstin)) return;
+    void gstModeFor(party.state, party.gstin).then((mode) => {
+      if (mode) setInv((s) => (s.client.companyName === party.companyName ? { ...s, gstMode: mode } : s));
     });
   };
 
@@ -204,7 +217,7 @@ export function InvoiceEditor({ initial, settings, save, gstModeFor, business, t
         <h2 className="a-h2">Client</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="a-label">Company name
-            <input className="a-input mt-1" value={inv.client.companyName} onChange={(e) => patchClient({ companyName: e.target.value })} />
+            <ClientNameField value={inv.client.companyName} clients={clients} onChange={(v) => patchClient({ companyName: v })} onPick={pickClient} />
           </label>
           <label className="a-label">Contact person
             <input className="a-input mt-1" value={inv.client.contactPerson} onChange={(e) => patchClient({ contactPerson: e.target.value })} />

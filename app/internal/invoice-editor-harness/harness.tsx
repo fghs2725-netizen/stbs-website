@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { InvoiceEditor } from "@/components/invoice/editor/InvoiceEditor";
-import { buildDraft, type InvoiceState } from "@/components/invoice/invoice-model";
+import { buildDraft, emptyParty, type InvoiceState } from "@/components/invoice/invoice-model";
 import { BUILT_IN_UNITS } from "@/lib/units";
 import { DEFAULT_INVOICE_SETTINGS } from "@/components/invoice/invoice-settings";
 import { inferGstMode } from "@/lib/india-gst";
@@ -44,6 +44,10 @@ export function Harness() {
         save={save}
         gstModeFor={gstModeFor}
         onSaved={() => { /* stay on the page so the test can read what was saved */ }}
+        clients={[
+          { key: "jain electroplast pvt ltd", ...emptyParty(), companyName: "Jain Electroplast Pvt Ltd", addressLine1: "Plot 12, HSIIDC Kundli", city: "Sonipat", state: "Delhi", pinCode: "131028", gstin: "07AABCJ1234K1Z5" },
+          { key: "kundli industries", ...emptyParty(), companyName: "Kundli Industries", city: "Sonipat", state: "Haryana" },
+        ]}
       />
       <pre data-testid="saved-payload" className="a-card overflow-auto p-4 text-[0.75rem]">{savedJson}</pre>
     </main>
